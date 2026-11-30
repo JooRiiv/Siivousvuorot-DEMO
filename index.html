@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Siivousvuorot – päivän työnjohto (demo)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧹</text></svg>">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c2430;--mu:#667085;--bd:#e2e6ec;--ac:#0b7a75;--acx:#fff;--ok:#157347;--okb:#e3f4ea;--wa:#9a6700;--wab:#fff4d6;--er:#b42318;--erb:#fde8e6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b212a;--tx:#e8ecf1;--mu:#9aa5b4;--bd:#2d3643;--ac:#3cc2ba;--acx:#06201f;--ok:#6fd49a;--okb:#14301f;--wa:#f0c55a;--wab:#3a2f10;--er:#ff8a7e;--erb:#3d1b18}}
+:root[data-theme="dark"]{--bg:#12161c;--card:#1b212a;--tx:#e8ecf1;--mu:#9aa5b4;--bd:#2d3643;--ac:#3cc2ba;--acx:#06201f;--ok:#6fd49a;--okb:#14301f;--wa:#f0c55a;--wab:#3a2f10;--er:#ff8a7e;--erb:#3d1b18}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--bd);background:var(--card);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;flex:1}h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--mu);font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:2fr 1fr}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd);vertical-align:middle}
+th{color:var(--mu);font-weight:600;font-size:12px}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 10px}
+button.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+button.d{color:var(--er)}
+button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.ok{background:var(--okb);color:var(--ok)}.wa{background:var(--wab);color:var(--wa)}.er{background:var(--erb);color:var(--er)}
+.banner{border-radius:10px;padding:10px 12px;margin-bottom:12px;background:var(--erb);color:var(--er);font-weight:600}
+.banner.good{background:var(--okb);color:var(--ok)}
+.emp{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd)}
+.emp:last-child{border:0}
+.bar{height:6px;background:var(--bd);border-radius:4px;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.cand{border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.cand.no{opacity:.65}
+.cand small{color:var(--mu)}
+.log{font-size:13px;max-height:220px;overflow:auto;padding-left:18px;margin:0}
+.log li{margin-bottom:4px}
+dialog{border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);max-width:560px;width:calc(100% - 24px);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.note{font-size:12px;color:var(--mu);margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🧹 Siivousvuorot – päivän työnjohto</h1>
+  <div class="sub">DEMO · kuvitteellista dataa · ei kirjautumista, ei yhteyttä oikeisiin järjestelmiin</div></div>
+  <button id="theme" aria-label="Vaihda teema"></button>
+  <button id="reset">Palauta esimerkkidata</button>
+</header>
+<main>
+  <section>
+    <div id="banner"></div>
+    <div class="card">
+      <h2>Tämän päivän vuorot <span class="sub" id="dateLbl"></span></h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Kohde</th><th>Aika</th><th>Vaatimus</th><th>Tekijä</th><th>Tila</th><th></th></tr></thead>
+        <tbody id="shifts"></tbody>
+      </table></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Tapahtumaloki</h2>
+      <ol class="log" id="log" reversed></ol>
+    </div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>Työntekijät</h2>
+      <div id="emps"></div>
+      <div class="note">Kokeile: paina ”Ilmoita sairastuminen” esim. Aino Virtanen (kolme vuoroa, sairaalavuoro vaatii hygieniapassin). Järjestelmä löytää poissaolon aiheuttamat aukot ja ehdottaa sopivia sijaisia.</div>
+    </div>
+  </aside>
+</main>
+
+<dialog id="dlg">
+  <h2 id="dTitle"></h2>
+  <div id="dBody"></div>
+  <div style="text-align:right;margin-top:10px"><button id="dClose">Sulje</button></div>
+</dialog>
+
+<script>
+const KEY='siivous-demo-v1';
+const SEED={
+  log:['Demo alustettu esimerkkidatalla.'],
+  emps:[
+    {id:1,name:'Aino Virtanen',skills:['hygieniapassi'],max:40,week:22,absent:false},
+    {id:2,name:'Mikko Laine',skills:[],max:40,week:30,absent:false},
+    {id:3,name:'Sara Niemi',skills:['hygieniapassi'],max:37.5,week:16,absent:false},
+    {id:4,name:'Joonas Koskinen',skills:[],max:30,week:24,absent:false},
+    {id:5,name:'Liisa Heikkinen',skills:['hygieniapassi'],max:40,week:36,absent:false},
+    {id:6,name:'Omar Hassan',skills:[],max:25,week:8,absent:false}
+  ],
+  shifts:[
+    {id:1,site:'Kauppakeskus Keskusta',s:'06:00',e:'10:00',need:null,emp:2,esc:false},
+    {id:2,site:'Sairaala – vuodeosasto',s:'07:00',e:'15:00',need:'hygieniapassi',emp:1,esc:false},
+    {id:3,site:'Koulu – Pyynikki',s:'14:00',e:'18:00',need:null,emp:4,esc:false},
+    {id:4,site:'Toimistotalo Aitta',s:'17:00',e:'21:00',need:null,emp:1,esc:false},
+    {id:5,site:'Päiväkoti Auringonkukka',s:'15:30',e:'19:30',need:null,emp:1,esc:false},
+    {id:6,site:'Sairaala – leikkausosasto',s:'12:00',e:'20:00',need:'hygieniapassi',emp:3,esc:false}
+  ]
+};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.emps)S=JSON.parse(JSON.stringify(SEED));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const m=t=>{const[a,b]=t.split(':');return +a*60+ +b};
+const hrs=sh=>(m(sh.e)-m(sh.s))/60;
+const emp=id=>S.emps.find(e=>e.id===id);
+const fmt=n=>String(n).replace('.',',');
+const log=t=>{S.log.push(new Date().toLocaleTimeString('fi-FI',{hour:'2-digit',minute:'2-digit'})+' – '+t)};
+const dayHrs=id=>S.shifts.filter(x=>x.emp===id).reduce((a,x)=>a+hrs(x),0);
+const total=id=>emp(id).week+dayHrs(id);
+
+function uncovered(sh){return !sh.emp||emp(sh.emp).absent}
+
+// Sääntömoottori: palauttaa syyt, miksi henkilö ei sovi vuoroon (tyhjä = sopii)
+function blockers(sh,e){
+  const r=[];
+  if(e.absent)r.push('poissa tänään');
+  if(sh.need&&!e.skills.includes(sh.need))r.push('puuttuu '+sh.need);
+  const clash=S.shifts.find(x=>x.id!==sh.id&&x.emp===e.id&&m(x.s)<m(sh.e)&&m(sh.s)<m(x.e));
+  if(clash)r.push('päällekkäinen vuoro ('+clash.site+')');
+  const t=total(e.id)+hrs(sh);
+  if(t>e.max)r.push('viikkotunnit ylittyisivät ('+fmt(t)+' / '+fmt(e.max)+' h)');
+  return r;
+}
+
+function render(){
+  $('dateLbl').textContent='· '+new Date().toLocaleDateString('fi-FI',{weekday:'long',day:'numeric',month:'numeric'});
+  const unc=S.shifts.filter(uncovered);
+  $('banner').innerHTML=unc.length
+    ?`<div class="banner" role="alert">⚠ ${unc.length} vuoroa vailla tekijää – ratkaise ennen vuoron alkua.</div>`
+    :`<div class="banner good">✓ Kaikki vuorot täytetty.</div>`;
+  $('shifts').innerHTML=S.shifts.slice().sort((a,b)=>m(a.s)-m(b.s)).map(sh=>{
+    const u=uncovered(sh),e=sh.emp?emp(sh.emp):null;
+    const chip=sh.esc?'<span class="chip wa">Eskaloitu työnjohdolle</span>':u?'<span class="chip er">Ei tekijää</span>':'<span class="chip ok">Täytetty</span>';
+    const who=e?(e.absent?`<s>${e.name}</s> (sairas)`:e.name):'–';
+    return `<tr><td>${sh.site}</td><td>${sh.s}–${sh.e}</td><td>${sh.need||'–'}</td><td>${who}</td><td>${chip}</td>
+    <td>${u?`<button class="p" data-fix="${sh.id}">Etsi sijainen</button>`:''}</td></tr>`}).join('');
+  $('emps').innerHTML=S.emps.map(e=>{
+    const t=total(e.id),pc=Math.min(100,t/e.max*100);
+    return `<div class="emp"><div style="flex:1"><b>${e.name}</b> ${e.absent?'<span class="chip er">sairas</span>':''}
+    <div class="sub">${e.skills.join(', ')||'ei erikoisosaamista'} · ${fmt(t)} / ${fmt(e.max)} h/vk</div>
+    <div class="bar"><i style="width:${pc}%"></i></div></div>
+    <button class="${e.absent?'':'d'}" data-abs="${e.id}">${e.absent?'Peru poissaolo':'Ilmoita sairastuminen'}</button></div>`}).join('');
+  $('log').innerHTML=S.log.slice().reverse().map(l=>`<li>${l}</li>`).join('');
+  save();
+}
+
+function openFix(id){
+  const sh=S.shifts.find(x=>x.id===id);
+  const rows=S.emps.filter(e=>e.id!==sh.emp).map(e=>({e,b:blockers(sh,e)}))
+    .sort((a,b)=>(a.b.length-b.b.length)||(total(a.e.id)-total(b.e.id)));
+  const ok=rows.filter(r=>!r.b.length);
+  $('dTitle').textContent=`${sh.site} ${sh.s}–${sh.e}`;
+  $('dBody').innerHTML=(ok.length?'<div class="sub">Sopivat sijaiset (vähiten viikkotunteja ensin):</div>'
+    :'<div class="banner">Ei yhtään sopivaa sijaista. Eskaloi työnjohdolle tai soita päivystäjälle.</div>')
+    +rows.map(r=>r.b.length
+      ?`<div class="cand no"><div><b>${r.e.name}</b><br><small>Ei sovellu: ${r.b.join('; ')}</small></div></div>`
+      :`<div class="cand"><div><b>${r.e.name}</b><br><small>Viikkotunnit ${fmt(total(r.e.id))} → ${fmt(total(r.e.id)+hrs(sh))} / ${fmt(r.e.max)} h</small></div>
+        <button class="p" data-pick="${sh.id}:${r.e.id}">Määritä</button></div>`).join('')
+    +(ok.length?'':`<div style="margin-top:10px"><button class="p" data-esc="${sh.id}">Eskaloi työnjohdolle</button></div>`);
+  if(!$('dlg').open)$('dlg').showModal();
+}
+
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('button');if(!t)return;
+  const d=t.dataset;
+  if(d.abs){
+    const e=emp(+d.abs);e.absent=!e.absent;
+    if(e.absent){
+      const n=S.shifts.filter(x=>x.emp===e.id).length;
+      log(`${e.name} ilmoitettu sairaaksi – ${n} vuoroa jäi ilman tekijää.`);
+    }else log(`${e.name}: poissaolo peruttu.`);
+    render();
+    if(e.absent){const f=S.shifts.find(x=>x.emp===e.id);if(f)openFix(f.id)}
+  }
+  if(d.fix)openFix(+d.fix);
+  if(d.pick){
+    const[sid,eid]=d.pick.split(':').map(Number);
+    const sh=S.shifts.find(x=>x.id===sid);
+    if(blockers(sh,emp(eid)).length)return; // varmistus: tarkistetaan uudelleen
+    const old=sh.emp?emp(sh.emp).name:'ei tekijää';
+    sh.emp=eid;sh.esc=false;
+    log(`${sh.site} ${sh.s}: ${old} → ${emp(eid).name}. Sijaiselle lähetetään vahvistusviesti (simuloitu).`);
+    render();
+    const next=S.shifts.find(uncovered);
+    if(next)openFix(next.id);else $('dlg').close();
+  }
+  if(d.esc){
+    const sh=S.shifts.find(x=>x.id===+d.esc);sh.esc=true;
+    log(`${sh.site} ${sh.s}: ei sopivaa sijaista – eskaloitu työnjohdolle (simuloitu).`);
+    $('dlg').close();render();
+  }
+});
+$('dClose').onclick=()=>$('dlg').close();
+$('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SEED));render()};
+const mq=window.matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':mq.matches};
+const paintTheme=()=>{$('theme').textContent=isDark()?'☀️ Vaalea teema':'🌙 Tumma teema'};
+try{const st=localStorage.getItem('siivous-theme');if(st)document.documentElement.dataset.theme=st}catch(e){}
+$('theme').onclick=()=>{const n=isDark()?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('siivous-theme',n)}catch(e){}paintTheme()};
+mq.addEventListener&&mq.addEventListener('change',paintTheme);
+paintTheme();
+render();
+</script>
+</body>
+</html>
